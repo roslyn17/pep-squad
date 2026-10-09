@@ -45,11 +45,32 @@ function systemPrompt(character: Character, kind: Kind): string {
   return `${BASE_RULES}\n\n${character.personality}\n\n${JOBS[kind]}${length}`;
 }
 
-function json(body: unknown, status = 200): Response {
+// The web version of the app runs in a browser, which only lets it call this API from
+// addresses listed here (CORS). The iPhone app isn't affected by this.
+const WEB_ORIGINS = ['https://pep-squad-web.vercel.app', 'http://localhost:8081'];
+
+function corsHeaders(request: Request): Record<string, string> {
+  const origin = request.headers.get('origin');
+  if (!origin || !WEB_ORIGINS.includes(origin)) return {};
+  return {
+    'access-control-allow-origin': origin,
+    'access-control-allow-methods': 'POST, OPTIONS',
+    'access-control-allow-headers': 'content-type, x-pep-dev-key',
+    'access-control-max-age': '86400',
+    vary: 'origin',
+  };
+}
+
+function json(request: Request, body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', ...corsHeaders(request) },
   });
+}
+
+// A browser asks permission (a "preflight") before sending the real request.
+export function OPTIONS(request: Request): Response {
+  return new Response(null, { status: 204, headers: corsHeaders(request) });
 }
 
 type ValidRequest = {
@@ -98,10 +119,10 @@ export async function POST(request: Request): Promise<Response> {
   try {
     body = await request.json();
   } catch {
-    return json({ error: 'bad_request' }, 400);
+    return json(request, { error: 'bad_request' }, 400);
   }
   const req = parseRequest(body);
-  if (!req) return json({ error: 'bad_request' }, 400);
+  if (!req) return json(request, { error: 'bad_request' }, 400);
 
   try {
     const redis = Redis.fromEnv();
@@ -109,7 +130,7 @@ export async function POST(request: Request): Promise<Response> {
     const isDev = !!devKey && request.headers.get('x-pep-dev-key') === devKey;
     const perDeviceLimit = isDev ? DEV_PER_DEVICE_DAILY_LIMIT : PER_DEVICE_DAILY_LIMIT;
     if (!(await withinDailyLimits(redis, req.deviceId, perDeviceLimit))) {
-      return json({ error: 'limit' }, 429);
+      return json(request, { error: 'limit' }, 429);
     }
 
     const client = new Anthropic(); // reads ANTHROPIC_API_KEY from the environment
@@ -120,17 +141,17 @@ export async function POST(request: Request): Promise<Response> {
       messages: [{ role: 'user', content: `My task: ${req.task}` }],
     });
 
-    if (response.stop_reason === 'refusal') return json({ error: 'failed' }, 502);
+    if (response.stop_reason === 'refusal') return json(request, { error: 'failed' }, 502);
     const text = response.content
       .flatMap((block) => (block.type === 'text' ? [block.text] : []))
       .join('')
       .replace(/\*/g, '') // asterisks would be read aloud or look like formatting
       .trim();
-    if (!text) return json({ error: 'failed' }, 502);
+    if (!text) return json(request, { error: 'failed' }, 502);
 
-    return json({ text });
+    return json(request, { text });
   } catch (error) {
     console.error('pep-talk request failed', error);
-    return json({ error: 'failed' }, 502);
+    return json(request, { error: 'failed' }, 502);
   }
 }

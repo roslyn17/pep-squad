@@ -3,3 +3,7 @@ assets
 .expo
 ios
 android
+*.pdf
+*.mp4
+public
+dist

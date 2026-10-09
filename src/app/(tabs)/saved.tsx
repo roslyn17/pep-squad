@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CharacterAvatar } from '@/components/CharacterAvatar';
@@ -39,16 +39,19 @@ export default function SavedScreen() {
   const visible = (saved ?? []).filter((item) => activeFilter === ALL || item.characterId === activeFilter);
 
   function confirmRemove(item: SavedPepTalk, character: Character) {
-    Alert.alert('Remove this pep talk?', `${character.name}: "${item.task}"`, [
+    const remove = () => {
+      if (speech.playingId === item.id) speech.stop();
+      removeSavedPepTalk(item.id);
+    };
+    const message = `${character.name}: "${item.task}"`;
+    // Alert.alert has no buttons on the web, so the web version uses the browser's own confirm.
+    if (Platform.OS === 'web') {
+      if (window.confirm(`Remove this pep talk?\n\n${message}`)) remove();
+      return;
+    }
+    Alert.alert('Remove this pep talk?', message, [
       { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Remove',
-        style: 'destructive',
-        onPress: () => {
-          if (speech.playingId === item.id) speech.stop();
-          removeSavedPepTalk(item.id);
-        },
-      },
+      { text: 'Remove', style: 'destructive', onPress: remove },
     ]);
   }
 
