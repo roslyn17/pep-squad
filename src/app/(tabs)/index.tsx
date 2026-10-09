@@ -7,6 +7,7 @@ import { CharacterAvatar } from '@/components/CharacterAvatar';
 import { CharacterCard } from '@/components/CharacterCard';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Character } from '@/data/characters';
+import { centered, maxContentWidth, toRows, useLayout } from '@/lib/layout';
 import { useMemberOfTheDay, useSquad } from '@/lib/squad';
 import { devAddPepTalks, useUnlockReady } from '@/lib/unlocks';
 import { colors, fonts, minTouchSize, radius, spacing } from '@/theme';
@@ -15,10 +16,11 @@ export default function SquadScreen() {
   const { squad, rerollSquad } = useSquad();
   const unlockReady = useUnlockReady();
   const featured = useMemberOfTheDay(squad);
+  const { wide, squadColumns } = useLayout();
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={[styles.content, centered(wide, maxContentWidth.page), wide && styles.contentWide]}>
         <ScreenHeader title="Pep Squad" subtitle="Who's hyping you up today?" />
 
         {unlockReady && (
@@ -54,7 +56,7 @@ export default function SquadScreen() {
         <Text style={styles.sectionTitle} accessibilityRole="header">
           The squad
         </Text>
-        {squad ? <SquadGrid squad={squad} /> : <ActivityIndicator color={colors.accent} />}
+        {squad ? <SquadGrid squad={squad} columns={squadColumns} /> : <ActivityIndicator color={colors.accent} />}
 
         {/* Development-only: lets us test the random starting squad. Never shown in the real app. */}
         {__DEV__ && (
@@ -72,10 +74,10 @@ export default function SquadScreen() {
   );
 }
 
-function SquadGrid({ squad }: { squad: Character[] }) {
-  // Pair characters into rows of two. An odd one out gets an empty spacer so it stays half-width.
-  const rows: Character[][] = [];
-  for (let i = 0; i < squad.length; i += 2) rows.push(squad.slice(i, i + 2));
+function SquadGrid({ squad, columns }: { squad: Character[]; columns: number }) {
+  // Rows of two on a phone (three or four in a wide browser). A short last row gets empty
+  // spacers so its cards stay the same width as the others.
+  const rows = toRows(squad, columns);
 
   return (
     <View style={styles.grid}>
@@ -89,7 +91,9 @@ function SquadGrid({ squad }: { squad: Character[] }) {
               />
             </View>
           ))}
-          {row.length === 1 && <View style={styles.cell} />}
+          {Array.from({ length: columns - row.length }, (_, i) => (
+            <View key={`spacer-${i}`} style={styles.cell} />
+          ))}
         </View>
       ))}
     </View>
@@ -108,6 +112,10 @@ const styles = StyleSheet.create({
     paddingTop: 16,
     paddingBottom: 32,
   },
+  contentWide: {
+    paddingHorizontal: 32,
+    paddingTop: 32,
+  },
   sectionTitle: {
     fontFamily: fonts.headingBold,
     fontSize: 24,
@@ -122,10 +130,8 @@ const styles = StyleSheet.create({
     gap: GAP,
   },
   cell: {
-    // Every cell starts at half the row and shrinks equally to make room for the gap,
-    // so a lone card in the last row stays the same width as the others.
-    width: '50%',
-    flexShrink: 1,
+    // Every cell shares the row equally (spacers included), so a short last row lines up.
+    flex: 1,
   },
   unlockBanner: {
     flexDirection: 'row',

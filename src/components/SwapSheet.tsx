@@ -1,9 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CharacterAvatar } from '@/components/CharacterAvatar';
 import { Character } from '@/data/characters';
+import { maxContentWidth, useLayout } from '@/lib/layout';
 import { colors, fonts, minTouchSize, radius, spacing } from '@/theme';
 
 type Props = {
@@ -14,15 +15,18 @@ type Props = {
   onClose: () => void;
 };
 
-/** Bottom sheet for "Swap": pick a different squad member for the same task. */
+/**
+ * Bottom sheet for "Swap": pick a different squad member for the same task. In a wide browser
+ * window it opens as a centered dialog instead.
+ */
 export function SwapSheet({ visible, options, onPick, onClose }: Props) {
   const insets = useSafeAreaInsets();
+  const { wide } = useLayout();
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType={wide ? 'fade' : 'slide'} onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Close" />
-      {/* On the web the sheet stays inside the app's phone-width column (see app/_layout.tsx). */}
-      <View style={styles.column} pointerEvents="box-none">
-        <View style={[styles.sheet, { paddingBottom: insets.bottom + 16 }]}>
+      <View style={[styles.column, wide && styles.columnWide]} pointerEvents="box-none">
+        <View style={[styles.sheet, wide ? styles.dialog : { paddingBottom: insets.bottom + 16 }]}>
           <View style={styles.titleRow}>
             <Text style={styles.title} accessibilityRole="header">
               Swap to…
@@ -70,10 +74,19 @@ const styles = StyleSheet.create({
   },
   column: {
     flex: 1,
-    width: '100%',
-    maxWidth: Platform.OS === 'web' ? 480 : undefined,
-    alignSelf: 'center',
     justifyContent: 'flex-end',
+  },
+  columnWide: {
+    width: '100%',
+    maxWidth: maxContentWidth.narrow,
+    alignSelf: 'center',
+    justifyContent: 'center',
+    paddingVertical: 40,
+  },
+  dialog: {
+    borderRadius: 28,
+    paddingBottom: 20,
+    maxHeight: '100%',
   },
   sheet: {
     maxHeight: '75%',

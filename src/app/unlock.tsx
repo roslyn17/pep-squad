@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CharacterAvatar } from '@/components/CharacterAvatar';
 import { Character, getCharacter } from '@/data/characters';
 import { successFeedback } from '@/lib/haptics';
+import { centered, maxContentWidth, useLayout } from '@/lib/layout';
 import { claimUnlock, getUnlockOffer } from '@/lib/unlocks';
 import { colors, fonts, minTouchSize, radius, spacing } from '@/theme';
 
@@ -19,6 +20,8 @@ function close() {
 // Choose 1 of 3 new squad members. The two not picked go back into the pool.
 export default function UnlockScreen() {
   const insets = useSafeAreaInsets();
+  // In a wide browser window the dark page fills the screen and the content is centered.
+  const column = centered(useLayout().wide, maxContentWidth.narrow);
   const [offer, setOffer] = useState<Character[] | null>(null);
   const [joined, setJoined] = useState<Character | null>(null);
   const [saving, setSaving] = useState(false);
@@ -40,6 +43,7 @@ export default function UnlockScreen() {
   return (
     <View style={[styles.screen, { paddingTop: insets.top + 8 }]}>
       <StatusBar style="light" />
+      <View style={[styles.inner, column]}>
       <Pressable onPress={close} style={styles.close} accessibilityRole="button" accessibilityLabel="Close">
         <Ionicons name="close" size={26} color={colors.textOnDark} />
       </Pressable>
@@ -110,6 +114,7 @@ export default function UnlockScreen() {
           )}
         </ScrollView>
       )}
+      </View>
     </View>
   );
 }
@@ -119,6 +124,9 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.dark,
     paddingHorizontal: spacing.screen,
+  },
+  inner: {
+    flex: 1,
   },
   close: {
     alignSelf: 'flex-end',

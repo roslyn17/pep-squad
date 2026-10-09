@@ -9,6 +9,7 @@ import { CharacterAvatar } from '@/components/CharacterAvatar';
 import { SpeechBubble } from '@/components/SpeechBubble';
 import { SwapSheet } from '@/components/SwapSheet';
 import { Character, getCharacter } from '@/data/characters';
+import { centered, maxContentWidth, useLayout } from '@/lib/layout';
 import { Outcome, PepTalkResult, requestPepTalk } from '@/lib/pepTalk';
 import { removeSavedPepTalk, savePepTalk, useSavedPepTalks } from '@/lib/saved';
 import { successFeedback, tapFeedback } from '@/lib/haptics';
@@ -45,6 +46,7 @@ export default function PepTalkScreen() {
 
 function PepTalk({ character, onSwap }: { character: Character; onSwap: (c: Character) => void }) {
   const insets = useSafeAreaInsets();
+  const layout = useLayout();
   const { squad } = useSquad();
   const [task, setTask] = useState('');
   // The latest pep talk, or the character's "couldn't do it" line if the request failed.
@@ -128,6 +130,11 @@ function PepTalk({ character, onSwap }: { character: Character; onSwap: (c: Char
   }
 
   const swapOptions = (squad ?? []).filter((c) => c.id !== character.id);
+  // In a wide browser window the colored header still spans the page, but its contents and
+  // everything below sit in a centered column.
+  const column = centered(layout.wide, maxContentWidth.reading);
+  // The body has its own side padding, so its column is that much wider to line up with the header.
+  const bodyColumn = centered(layout.wide, maxContentWidth.reading + 2 * spacing.screen);
 
   return (
     // Lifts the big button above the on-screen keyboard so it can be tapped right after typing.
@@ -142,6 +149,7 @@ function PepTalk({ character, onSwap }: { character: Character; onSwap: (c: Char
         keyboardShouldPersistTaps="handled"
       >
         <View style={[styles.header, { backgroundColor: character.cardColor, paddingTop: insets.top + 8 }]}>
+          <View style={column}>
           <Pressable
             onPress={() => backToSquad()}
             style={styles.backButton}
@@ -159,9 +167,10 @@ function PepTalk({ character, onSwap }: { character: Character; onSwap: (c: Char
               <Text style={styles.tagline}>{character.tagline}</Text>
             </View>
           </View>
+          </View>
         </View>
 
-        <View style={styles.body}>
+        <View style={[styles.body, bodyColumn]}>
           <Text style={styles.label} nativeID="taskLabel">
             What do you need a pep talk for?
           </Text>
@@ -212,6 +221,7 @@ function PepTalk({ character, onSwap }: { character: Character; onSwap: (c: Char
       {scrolled && <View style={[styles.statusBarCover, { height: insets.top }]} pointerEvents="none" />}
 
       <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
+        <View style={column}>
         {hasPepTalk ? (
           <View style={styles.outcomeRow}>
             <View style={styles.outcomeButton}>
@@ -233,6 +243,7 @@ function PepTalk({ character, onSwap }: { character: Character; onSwap: (c: Char
             loading={loading}
           />
         )}
+        </View>
       </View>
 
       <SwapSheet

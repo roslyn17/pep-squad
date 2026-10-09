@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CharacterAvatar } from '@/components/CharacterAvatar';
 import { PlayButton } from '@/components/PlayButton';
 import { characters, getCharacter } from '@/data/characters';
+import { centered, maxContentWidth, useLayout } from '@/lib/layout';
 import { Outcome, PepTalkResult, requestPepTalk } from '@/lib/pepTalk';
 import { estimateDurationSeconds, useSpeech } from '@/lib/speak';
 import { useSquad } from '@/lib/squad';
@@ -46,6 +47,8 @@ export default function ReactionScreen() {
   const character = getCharacter(params.characterId ?? '');
   const task = params.task ?? '';
   const insets = useSafeAreaInsets();
+  // In a wide browser window the dark page fills the screen and the content is centered.
+  const column = centered(useLayout().wide, maxContentWidth.narrow);
   const speech = useSpeech();
 
   const [result, setResult] = useState<PepTalkResult | null>(null);
@@ -102,7 +105,7 @@ export default function ReactionScreen() {
     <View style={styles.screen}>
       <StatusBar style="light" />
       <ScrollView
-        contentContainerStyle={[styles.content, { paddingTop: insets.top + 8, paddingBottom: 24 }]}
+        contentContainerStyle={[styles.content, column, { paddingTop: insets.top + 8, paddingBottom: 24 }]}
       >
         <Pressable
           onPress={backToPepTalk}
@@ -161,7 +164,7 @@ export default function ReactionScreen() {
         )}
       </ScrollView>
 
-      <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
+      <View style={[styles.footer, column, { paddingBottom: insets.bottom + 12 }]}>
         {outcome === 'done' ? (
           <>
             <GoldButton label="Back to the squad" onPress={backToSquad} />

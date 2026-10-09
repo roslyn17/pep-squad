@@ -8,6 +8,7 @@ import { CharacterAvatar } from '@/components/CharacterAvatar';
 import { EmptyState } from '@/components/EmptyState';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Character, getCharacter } from '@/data/characters';
+import { centered, maxContentWidth, toRows, useLayout } from '@/lib/layout';
 import { removeSavedPepTalk, useSavedPepTalks } from '@/lib/saved';
 import { useSpeech } from '@/lib/speak';
 import { SavedPepTalk } from '@/lib/storage';
@@ -19,6 +20,7 @@ export default function SavedScreen() {
   const saved = useSavedPepTalks();
   const speech = useSpeech();
   const [filter, setFilter] = useState<string>(ALL);
+  const { wide, savedColumns } = useLayout();
 
   // Tabs stay loaded in the background, so stop any playback when leaving this tab.
   const { stop } = speech;
@@ -57,7 +59,7 @@ export default function SavedScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={[styles.content, centered(wide, maxContentWidth.page), wide && styles.contentWide]}>
         <ScreenHeader title="Saved" subtitle="Your favorite pep talks, on repeat." />
 
         {saved === null ? (
@@ -84,15 +86,17 @@ export default function SavedScreen() {
             </ScrollView>
 
             <View style={styles.list}>
-              {visible.map((item) => {
+              {toRows(visible, savedColumns).map((row) => (
+              <View key={row[0].id} style={styles.listRow}>
+              {row.map((item) => {
                 const character = getCharacter(item.characterId);
-                if (!character) return null;
+                if (!character) return <View key={item.id} style={styles.listCell} />;
                 const playing = speech.playingId === item.id;
                 return (
                   <Pressable
                     key={item.id}
                     onLongPress={() => confirmRemove(item, character)}
-                    style={styles.card}
+                    style={[styles.card, styles.listCell]}
                     accessibilityHint="Press and hold to remove"
                   >
                     <View style={styles.cardHeader}>
@@ -116,6 +120,11 @@ export default function SavedScreen() {
                   </Pressable>
                 );
               })}
+              {Array.from({ length: savedColumns - row.length }, (_, i) => (
+                <View key={`spacer-${i}`} style={styles.listCell} />
+              ))}
+              </View>
+              ))}
             </View>
             <Text style={styles.hint}>Press and hold a pep talk to remove it.</Text>
           </>
@@ -148,6 +157,10 @@ const styles = StyleSheet.create({
     paddingTop: 16,
     paddingBottom: 32,
   },
+  contentWide: {
+    paddingHorizontal: 32,
+    paddingTop: 32,
+  },
   chipsScroller: {
     marginHorizontal: -spacing.screen,
     marginBottom: 16,
@@ -179,6 +192,14 @@ const styles = StyleSheet.create({
   },
   list: {
     gap: 12,
+  },
+  // One card per row on a phone; two side by side in a wide browser window.
+  listRow: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  listCell: {
+    flex: 1,
   },
   card: {
     backgroundColor: colors.surface,
