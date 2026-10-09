@@ -3,6 +3,7 @@
 
 import * as Speech from 'expo-speech';
 import { useCallback, useEffect, useState } from 'react';
+import { Platform } from 'react-native';
 
 import { Character } from '@/data/characters';
 
@@ -74,8 +75,53 @@ function setCurrent(id: string | null) {
   listeners.forEach((listener) => listener(id));
 }
 
+// --- Web version ---------------------------------------------------------------------------
+// Safari on iPhone only lets a page speak if speech starts right away in the tap that asked for
+// it. expo-speech's web version waits for the voice list first (and on iPhone that wait can last
+// forever), so the web version talks to the browser's speech engine directly and never waits.
+
+const webSpeech = Platform.OS === 'web' && typeof window !== 'undefined' ? window.speechSynthesis : undefined;
+// Ask for the voice list early; browsers load it in the background.
+webSpeech?.getVoices();
+
+function webVoiceFor(character: Character): SpeechSynthesisVoice | undefined {
+  const voices = webSpeech?.getVoices() ?? [];
+  for (const preference of character.voice.preferred) {
+    const isLanguage = /^[a-z]{2}-[A-Z]{2}$/.test(preference);
+    const match = voices.find((v) =>
+      isLanguage ? v.lang === preference : v.name === preference || v.name.startsWith(`${preference} (`),
+    );
+    if (match) return match;
+  }
+  return voices.find((v) => v.lang === 'en-US' && v.default) ?? voices.find((v) => v.lang.startsWith('en'));
+}
+
+function speakOnWeb(id: string, text: string, character: Character) {
+  if (!webSpeech) return;
+  webSpeech.cancel();
+  setCurrent(id);
+  const utterance = new SpeechSynthesisUtterance(forSpeech(text));
+  const voice = webVoiceFor(character);
+  if (voice) utterance.voice = voice;
+  utterance.lang = voice?.lang ?? 'en-US';
+  utterance.pitch = character.voice.pitch;
+  utterance.rate = character.voice.rate;
+  const finished = () => {
+    if (currentId === id) setCurrent(null);
+  };
+  utterance.onend = finished;
+  utterance.onerror = finished;
+  webSpeech.speak(utterance);
+}
+
+// --- iPhone app ------------------------------------------------------------------------------
+
 /** Reads `text` aloud in the character's voice. `id` identifies what's playing (e.g. a pep talk). */
 export async function speak(id: string, text: string, character: Character) {
+  if (webSpeech) {
+    speakOnWeb(id, text, character);
+    return;
+  }
   Speech.stop();
   setCurrent(id);
   const voice = await voiceFor(character);
@@ -104,7 +150,8 @@ export async function speak(id: string, text: string, character: Character) {
 }
 
 export function stopSpeaking() {
-  Speech.stop();
+  if (webSpeech) webSpeech.cancel();
+  else Speech.stop();
   setCurrent(null);
 }
 
