@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CharacterAvatar } from '@/components/CharacterAvatar';
@@ -20,37 +20,40 @@ export function SwapSheet({ visible, options, onPick, onClose }: Props) {
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Close" />
-      <View style={[styles.sheet, { paddingBottom: insets.bottom + 16 }]}>
-        <View style={styles.titleRow}>
-          <Text style={styles.title} accessibilityRole="header">
-            Swap to…
-          </Text>
-          <Pressable onPress={onClose} style={styles.close} accessibilityRole="button" accessibilityLabel="Close">
-            <Ionicons name="close" size={22} color={colors.text} />
-          </Pressable>
-        </View>
-        <Text style={styles.subtitle}>Same task, new voice.</Text>
-        <ScrollView>
-          {options.map((character) => (
-            <Pressable
-              key={character.id}
-              onPress={() => onPick(character)}
-              style={({ pressed }) => [
-                styles.option,
-                { backgroundColor: character.cardColor },
-                pressed && styles.pressed,
-              ]}
-              accessibilityRole="button"
-              accessibilityLabel={`${character.name}. ${character.tagline}`}
-            >
-              <CharacterAvatar character={character} size={44} />
-              <View style={styles.optionText}>
-                <Text style={styles.name}>{character.name}</Text>
-                <Text style={styles.tagline}>{character.tagline}</Text>
-              </View>
+      {/* On the web the sheet stays inside the app's phone-width column (see app/_layout.tsx). */}
+      <View style={styles.column} pointerEvents="box-none">
+        <View style={[styles.sheet, { paddingBottom: insets.bottom + 16 }]}>
+          <View style={styles.titleRow}>
+            <Text style={styles.title} accessibilityRole="header">
+              Swap to…
+            </Text>
+            <Pressable onPress={onClose} style={styles.close} accessibilityRole="button" accessibilityLabel="Close">
+              <Ionicons name="close" size={22} color={colors.text} />
             </Pressable>
-          ))}
-        </ScrollView>
+          </View>
+          <Text style={styles.subtitle}>Same task, new voice.</Text>
+          <ScrollView>
+            {options.map((character) => (
+              <Pressable
+                key={character.id}
+                onPress={() => onPick(character)}
+                style={({ pressed }) => [
+                  styles.option,
+                  { backgroundColor: character.cardColor },
+                  pressed && styles.pressed,
+                ]}
+                accessibilityRole="button"
+                accessibilityLabel={`${character.name}. ${character.tagline}`}
+              >
+                <CharacterAvatar character={character} size={44} />
+                <View style={styles.optionText}>
+                  <Text style={styles.name}>{character.name}</Text>
+                  <Text style={styles.tagline}>{character.tagline}</Text>
+                </View>
+              </Pressable>
+            ))}
+          </ScrollView>
+        </View>
       </View>
     </Modal>
   );
@@ -58,8 +61,19 @@ export function SwapSheet({ visible, options, onPick, onClose }: Props) {
 
 const styles = StyleSheet.create({
   backdrop: {
-    flex: 1,
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
     backgroundColor: 'rgba(31, 27, 22, 0.4)',
+  },
+  column: {
+    flex: 1,
+    width: '100%',
+    maxWidth: Platform.OS === 'web' ? 480 : undefined,
+    alignSelf: 'center',
+    justifyContent: 'flex-end',
   },
   sheet: {
     maxHeight: '75%',

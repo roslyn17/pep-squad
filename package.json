@@ -34,7 +34,7 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "deploy:web": "expo export -p web && cp web-vercel.json dist/vercel.json && VERCEL_ORG_ID=team_hXChYIQWDzNKf3WgKAl5AZKp VERCEL_PROJECT_ID=prj_CYiQwYNYAnKzYNYK88JrPpBqNFFR vercel deploy dist --prod --yes"
+    "deploy:web": "expo export -p web && node scripts/prepare-web-deploy.mjs && VERCEL_ORG_ID=team_hXChYIQWDzNKf3WgKAl5AZKp VERCEL_PROJECT_ID=prj_CYiQwYNYAnKzYNYK88JrPpBqNFFR vercel deploy dist --prod --yes"
   },
   "private": true
 }
