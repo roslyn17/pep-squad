@@ -94,13 +94,19 @@ async function withinDailyLimits(redis: Redis, deviceId: string, perDeviceLimit:
 }
 
 // Web browsers only let a web page call this backend if the backend says that page is allowed
-// (CORS). The iPhone app isn't a web page, so this only matters for the web version: the live
-// site and the Expo dev server's web page on the developer's Mac.
-const WEB_ORIGINS = new Set(['https://pep-squad-web.vercel.app', 'http://localhost:8081']);
+// (CORS). The iPhone app isn't a web page, so this only matters for the web version:
+// - the live site, and every Vercel deploy of it (each deploy gets its own address, like
+//   https://pep-squad-abc123xyz-roslyn1.vercel.app; only this Vercel account can create those),
+// - the Expo dev server's web page on the developer's Mac (any localhost port).
+const WEB_ORIGINS = [
+  /^https:\/\/pep-squad-web\.vercel\.app$/,
+  /^https:\/\/pep-squad-[a-z0-9-]+-roslyn1\.vercel\.app$/,
+  /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/,
+];
 
 function corsHeaders(request: Request): Record<string, string> {
   const origin = request.headers.get('origin');
-  if (!origin || !WEB_ORIGINS.has(origin)) return {};
+  if (!origin || !WEB_ORIGINS.some((pattern) => pattern.test(origin))) return {};
   return {
     'access-control-allow-origin': origin,
     'access-control-allow-methods': 'POST, OPTIONS',
