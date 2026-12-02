@@ -114,35 +114,7 @@ async function withinDailyLimits(redis: Redis, deviceId: string, perDeviceLimit:
   return (await bump(`usage:${day}:global`)) <= GLOBAL_DAILY_LIMIT;
 }
 
-// Web browsers only let a web page call this backend if the backend says that page is allowed
-// (CORS). The iPhone app isn't a web page, so this only matters for the web version: the live
-// site and the Expo dev server's web page on the developer's Mac.
-const WEB_ORIGINS = new Set(['https://pep-squad-web.vercel.app', 'http://localhost:8081']);
-
-function corsHeaders(request: Request): Record<string, string> {
-  const origin = request.headers.get('origin');
-  if (!origin || !WEB_ORIGINS.has(origin)) return {};
-  return {
-    'access-control-allow-origin': origin,
-    'access-control-allow-methods': 'POST, OPTIONS',
-    'access-control-allow-headers': 'content-type, x-pep-dev-key',
-    'access-control-max-age': '86400',
-    vary: 'Origin',
-  };
-}
-
-// The browser's "may this page call you?" check, sent before each pep talk request.
-export function OPTIONS(request: Request): Response {
-  return new Response(null, { status: 204, headers: corsHeaders(request) });
-}
-
 export async function POST(request: Request): Promise<Response> {
-  const response = await handlePepTalk(request);
-  for (const [name, value] of Object.entries(corsHeaders(request))) response.headers.set(name, value);
-  return response;
-}
-
-async function handlePepTalk(request: Request): Promise<Response> {
   let body: unknown;
   try {
     body = await request.json();
